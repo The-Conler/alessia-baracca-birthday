@@ -2,42 +2,60 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Pac-Girl | Brand Identity</title>
 <style>
-body{margin:0;background:#1a0a12;color:#fff;font-family:Outfit,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
-h1{color:#ff85a1;font-size:1.4rem;margin:10px;text-align:center}
-#game{border:4px solid #ff85a1;border-radius:12px;background:#2a1520;touch-action:none}
-.hud{display:flex;gap:20px;margin:10px;font-size:1.1rem}
-.controls{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-button{background:#ff85a1;border:none;padding:12px 18px;border-radius:30px;color:#fff;font-size:1rem;cursor:pointer}
-#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);padding:20px;border-radius:12px;text-align:center;display:none;z-index:10}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:#1a0a12;color:#fff;font-family:Outfit,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+h1{color:#ff85a1;font-size:1.4rem;margin:8px 10px 4px;text-align:center;flex:none}
+.hud{display:flex;gap:20px;margin:4px 10px 8px;font-size:1.1rem;flex:none}
+#stage{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#board{position:relative;border:4px solid #ff85a1;border-radius:12px;background:#2a1520;overflow:hidden;touch-action:none}
+#game{display:block;touch-action:none}
+#msg{position:absolute;inset:0;background:rgba(26,10,18,.82);padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:10;touch-action:none}
+#msg h2{margin:0 0 8px;color:#ff85a1;font-size:1.5rem}
+#msg p{margin:6px 0;color:#fff0f3}
+#msg .sub{font-size:.9rem;opacity:.8}
+button{background:#ff85a1;border:none;padding:12px 18px;border-radius:30px;color:#fff;font-size:1rem;cursor:pointer;font-family:inherit}
+#msg button{margin-top:14px;padding:14px 30px;font-size:1.1rem}
+.dpad{display:none;flex:none;margin:8px 0 2px;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,72px);gap:8px;touch-action:none}
+.touch .dpad{display:grid}
+.dpad button{width:72px;height:72px;padding:0;border-radius:22px;font-size:2rem;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:0 4px 0 #c1859b}
+.dpad button:active,.dpad button.on{background:#ff638a;transform:translateY(3px);box-shadow:0 1px 0 #c1859b}
+.dpad .up{grid-column:2;grid-row:1}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
+.back{flex:none;margin:6px 0 8px;text-align:center}
 a{color:#ffb3c1;margin:10px}
+@media (orientation:landscape) and (max-height:520px){
+ #app{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr auto;column-gap:12px}
+ h1{grid-column:2;grid-row:1;font-size:1.1rem}.hud{grid-column:2;grid-row:2;margin-top:0}
+ #stage{grid-column:1;grid-row:1/5}.dpad{grid-column:2;grid-row:3;align-self:center;justify-self:center;margin:0}
+ .back{grid-column:2;grid-row:4}
+}
 </style>
 </head>
 <body>
+<div id="app">
 <h1>Pac-Girl: Brand Identity</h1>
 <div class="hud"><span>Punteggio: <b id="score">0</b></span><span>Vite: <b id="lives">3</b></span></div>
-<canvas id="game" width="360" height="480"></canvas>
-<div class="controls">
-<button onclick="move('left')">←</button>
-<button onclick="move('up')">↑</button>
-<button onclick="move('down')">↓</button>
-<button onclick="move('right')">→</button>
+<div id="stage"><div id="board"><canvas id="game"></canvas>
+<div id="msg"><h2>Pac-Girl</h2><p>Tocca per iniziare</p><p class="sub">Scorri sullo schermo o usa le frecce per muoverti</p></div>
+</div></div>
+<div class="dpad" id="dpad">
+<button class="up" data-d="up" aria-label="Su">↑</button>
+<button class="left" data-d="left" aria-label="Sinistra">←</button>
+<button class="down" data-d="down" aria-label="Giù">↓</button>
+<button class="right" data-d="right" aria-label="Destra">→</button>
 </div>
-<div id="msg"></div>
-<p><a href="index.html">← Torna al biglietto</a></p>
+<p class="back"><a href="index.html">← Torna al biglietto</a></p>
+</div>
 <script>
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const TILE=24,COLS=15,ROWS=20;
-let score=0,lives=3,gameOver=false,power=false,powerTimer=0;
-const girl={x:1,y:1,dir:'right',next:'right'};
-const mice=[
-{x:13,y:1,dir:'left',color:'#c1859b'},
-{x:13,y:18,dir:'up',color:'#b7a9b5'},
-{x:1,y:18,dir:'right',color:'#efb6c8'}
-];
-const maze=[
+(function(){
+'use strict';
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),board=document.getElementById('board'),stage=document.getElementById('stage'),msg=document.getElementById('msg');
+var COLS=15,ROWS=20;
+var MAZE0=[
 [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
 [1,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
 [1,0,1,1,1,0,1,0,1,1,1,1,1,0,1],
@@ -59,84 +77,257 @@ const maze=[
 [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1],
 [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
 ];
-function draw(){
-ctx.fillStyle='#2a1520';ctx.fillRect(0,0,canvas.width,canvas.height);
-for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
-const t=maze[y][x];
-const px=x*TILE,py=y*TILE;
-if(t===1){ctx.fillStyle='#ff85a1';ctx.fillRect(px+2,py+2,TILE-4,TILE-4);}
-else if(t===0){ctx.fillStyle='#fff0f3';ctx.beginPath();ctx.arc(px+TILE/2,py+TILE/2,3,0,Math.PI*2);ctx.fill();}
-else if(t===2){ctx.fillStyle='#ffcc71';ctx.fillRect(px+4,py+4,TILE-8,TILE-8);ctx.fillStyle='#000';ctx.font='8px sans-serif';ctx.fillText('BI',px+6,py+16);}
+var DIRS={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},NAMES=['left','right','up','down'];
+var GIRL_SPEED=5.2,MOUSE_SPEED=4.3,SCARED_SPEED=2.8,POWER_TIME=7,READY_TIME=1.2,RESPAWN_TIME=1.5;
+var maze,score,lives,state='start',power=0,ready=0,girl,mice,dotsLeft;
+var dpr=1,ts=24,sprites={},GIRL_SIZE=1.5,MOUSE_SIZE=1.4;
+
+/* ---------- assets ---------- */
+var girlImg=new Image(),mouseImg=new Image(),assets=0;
+function loaded(){assets++;buildSprites();}
+girlImg.onload=loaded;girlImg.onerror=function(){assets++;};
+mouseImg.onload=loaded;mouseImg.onerror=function(){assets++;};
+girlImg.src='girl.png';mouseImg.src='mouse.svg';
+
+function buildSprites(){
+ var gpx=Math.max(8,Math.round(ts*dpr*GIRL_SIZE)),mpx=Math.max(8,Math.round(ts*dpr*MOUSE_SIZE));
+ sprites.gpx=gpx;sprites.mpx=mpx;
+ /* girl: circle-clipped portrait with blue ring, facing left (as in the photo) */
+ var g=document.createElement('canvas');g.width=g.height=gpx;var c=g.getContext('2d'),r=gpx/2,ring=Math.max(2,gpx*0.09);
+ c.fillStyle='#1d3fd1';c.beginPath();c.arc(r,r,r,0,7);c.fill();
+ if(girlImg.complete&&girlImg.naturalWidth){c.save();c.beginPath();c.arc(r,r,r-ring,0,7);c.clip();c.drawImage(girlImg,ring,ring,gpx-2*ring,gpx-2*ring);c.restore();}
+ c.strokeStyle='#fff';c.lineWidth=Math.max(1,gpx*0.025);c.beginPath();c.arc(r,r,r-c.lineWidth/2,0,7);c.stroke();
+ sprites.girl=g;
+ /* mouse.svg rasterised once at an explicit size (Safari-safe), plus a scared/tinted variant */
+ var m=document.createElement('canvas');m.width=m.height=mpx;var mc=m.getContext('2d');
+ if(mouseImg.complete&&mouseImg.naturalWidth){mc.drawImage(mouseImg,0,0,mpx,mpx);}else{mc.fillStyle='#c7bac5';mc.beginPath();mc.arc(mpx/2,mpx/2,mpx*.4,0,7);mc.fill();}
+ sprites.mouse=m;
+ var s=document.createElement('canvas');s.width=s.height=mpx;var sc=s.getContext('2d');
+ sc.drawImage(m,0,0);sc.globalCompositeOperation='source-atop';sc.fillStyle='rgba(70,110,255,.62)';sc.fillRect(0,0,mpx,mpx);
+ sprites.scared=s;
+ var f=document.createElement('canvas');f.width=f.height=mpx;var fc=f.getContext('2d');
+ fc.drawImage(m,0,0);fc.globalCompositeOperation='source-atop';fc.fillStyle='rgba(255,255,255,.7)';fc.fillRect(0,0,mpx,mpx);
+ sprites.flash=f;
+ buildWalls();
 }
-const gx=girl.x*TILE+TILE/2,gy=girl.y*TILE+TILE/2;
-ctx.fillStyle='#ffb3c1';ctx.beginPath();ctx.arc(gx,gy,10,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#ff85a1';ctx.fillRect(gx-3,gy+6,6,8);
-ctx.strokeStyle='#c1859b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gx+8,gy+4);ctx.quadraticCurveTo(gx+18,gy+10,gx+12,gy+16);ctx.stroke();
-mice.forEach(m=>{
-const mx=m.x*TILE+TILE/2,my=m.y*TILE+TILE/2;
-ctx.fillStyle=power?'#888':m.color;
-ctx.beginPath();ctx.arc(mx,my,9,0,Math.PI*2);ctx.fill();
-ctx.fillStyle='#000';ctx.fillRect(mx-4,my-2,3,3);ctx.fillRect(mx+1,my-2,3,3);
-});
+var wallsCv=null;
+function buildWalls(){
+ wallsCv=document.createElement('canvas');wallsCv.width=canvas.width;wallsCv.height=canvas.height;
+ var c=wallsCv.getContext('2d');c.setTransform(dpr*ts,0,0,dpr*ts,0,0);
+ c.fillStyle='#ff85a1';var i=2/24;
+ for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)if(MAZE0[y][x]===1)c.fillRect(x+i,y+i,1-2*i,1-2*i);
 }
-function canMove(x,y,dir){
-let nx=x,ny=y;
-if(dir==='left')nx--;if(dir==='right')nx++;if(dir==='up')ny--;if(dir==='down')ny++;
-if(nx<0||nx>=COLS||ny<0||ny>=ROWS)return false;
-return maze[ny][nx]!==1;
+
+/* ---------- sizing ---------- */
+function resize(){
+ var bw=8; /* board border */
+ var w=stage.clientWidth-bw,h=stage.clientHeight-bw;
+ if(w<=0||h<=0)return;
+ var nts=Math.max(8,Math.floor(Math.min(w/COLS,h/ROWS)*4)/4);
+ dpr=Math.min(window.devicePixelRatio||1,3);
+ ts=nts;
+ var cw=Math.round(COLS*ts),ch=Math.round(ROWS*ts);
+ canvas.style.width=cw+'px';canvas.style.height=ch+'px';
+ canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);
+ ts=cw/COLS;
+ buildSprites();
 }
-function moveEntity(e){
-if(canMove(e.x,e.y,e.dir)){
-if(e.dir==='left')e.x--;if(e.dir==='right')e.x++;if(e.dir==='up')e.y--;if(e.dir==='down')e.y++;
-}else{
-const dirs=['left','right','up','down'];
-e.dir=dirs[Math.floor(Math.random()*4)];
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){setTimeout(resize,150);});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
+
+/* ---------- game state ---------- */
+function newEntity(tx,ty,speed){return{tx:tx,ty:ty,dx:0,dy:0,p:0,speed:speed};}
+function countDots(){var n=0;for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++)if(maze[y][x]===0||maze[y][x]===2)n++;return n;}
+function placeEntities(){
+ girl=newEntity(1,1,GIRL_SPEED);girl.want='right';girl.face=-1;
+ mice=[
+  {home:[13,1],dir:'left',kind:0},
+  {home:[13,18],dir:'up',kind:1},
+  {home:[1,18],dir:'right',kind:2}
+ ].map(function(h){var m=newEntity(h.home[0],h.home[1],MOUSE_SPEED);m.home=h.home;m.kind=h.kind;m.respawn=0;return m;});
+ setDir(girl,'right');
 }
+function setDir(e,d){var v=DIRS[d];e.dx=v[0];e.dy=v[1];e.p=0;}
+function startGame(){
+ maze=MAZE0.map(function(r){return r.slice();});
+ score=0;lives=3;power=0;ready=READY_TIME;
+ placeEntities();
+ maze[1][1]=3;dotsLeft=countDots();
+ updateHud(true);
+ state='play';msg.style.display='none';
 }
-function update(){
-if(gameOver)return;
-if(canMove(girl.x,girl.y,girl.next))girl.dir=girl.next;
-if(canMove(girl.x,girl.y,girl.dir)){
-if(girl.dir==='left')girl.x--;if(girl.dir==='right')girl.x++;if(girl.dir==='up')girl.y--;if(girl.dir==='down')girl.y++;
+function resetPositions(){placeEntities();power=0;ready=READY_TIME;}
+function open(x,y,d){var v=DIRS[d],nx=x+v[0],ny=y+v[1];return nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&maze[ny][nx]!==1;}
+function opposite(a,b){return a.dx===-b.dx&&a.dy===-b.dy&&(a.dx||a.dy);}
+function dirName(e){return e.dx===1?'right':e.dx===-1?'left':e.dy===1?'down':e.dy===-1?'up':null;}
+function reverse(e){ /* turn around mid-corridor */
+ if(!e.dx&&!e.dy)return;
+ if(e.p<=0){e.dx=-e.dx;e.dy=-e.dy;return;}
+ e.tx+=e.dx;e.ty+=e.dy;e.p=1-e.p;e.dx=-e.dx;e.dy=-e.dy;
 }
-const cell=maze[girl.y][girl.x];
-if(cell===0){maze[girl.y][girl.x]=3;score+=10;}
-if(cell===2){maze[girl.y][girl.x]=3;score+=50;power=true;powerTimer=40;}
-if(power){powerTimer--;if(powerTimer<=0)power=false;}
-mice.forEach(m=>moveEntity(m));
-mice.forEach(m=>{
-if(m.x===girl.x&&m.y===girl.y){
-if(power){m.x=13;m.y=1;score+=100;}
-else{lives--;if(lives<=0){end(false);}else{resetPos();}}
+/* queue a direction: applied at the next junction, or at once when reversing / standing still */
+function steer(d){
+ if(state!=='play'||!girl)return;
+ girl.want=d;var v=DIRS[d];
+ if(girl.dx===-v[0]&&girl.dy===-v[1]&&(girl.dx||girl.dy))reverse(girl);
+ else if(!girl.dx&&!girl.dy&&open(girl.tx,girl.ty,d))setDir(girl,d);
 }
-});
-document.getElementById('score').textContent=score;
-document.getElementById('lives').textContent=lives;
-let dots=0;for(let r of maze)for(let c of r)if(c===0||c===2)dots++;
-if(dots===0)end(true);
+
+function girlChoose(){
+ if(girl.want&&open(girl.tx,girl.ty,girl.want)){setDir(girl,girl.want);}
+ else{var cur=dirName(girl);if(!cur||!open(girl.tx,girl.ty,cur)){girl.dx=0;girl.dy=0;girl.p=0;}}
 }
-function resetPos(){girl.x=1;girl.y=1;mice.forEach((m,i)=>{m.x=13;m.y=i===0?1:18;});}
+function dist2(ax,ay,bx,by){return (ax-bx)*(ax-bx)+(ay-by)*(ay-by);}
+function mouseChoose(m){
+ var cur=dirName(m),opts=[],i,d;
+ for(i=0;i<4;i++){d=NAMES[i];if(!open(m.tx,m.ty,d))continue;var v=DIRS[d];if(cur&&v[0]===-m.dx&&v[1]===-m.dy)continue;opts.push(d);}
+ if(!opts.length){ /* dead end: turn around */
+  for(i=0;i<4;i++)if(open(m.tx,m.ty,NAMES[i])){opts.push(NAMES[i]);}
+ }
+ if(!opts.length){m.dx=m.dy=0;return;}
+ var scared=power>0,gx=girl.tx+girl.dx*girl.p,gy=girl.ty+girl.dy*girl.p,pick;
+ if(!scared&&m.kind===1){gx+=girl.dx*3;gy+=girl.dy*3;} /* second mouse aims a bit ahead of her */
+ var chase=m.kind===2?0.55:0.78;
+ if(Math.random()<chase){
+  var best=null,bv=0;
+  opts.forEach(function(o){var v=DIRS[o],dd=dist2(m.tx+v[0],m.ty+v[1],gx,gy);if(best===null||(scared?dd>bv:dd<bv)){best=o;bv=dd;}});
+  pick=best;
+ }else pick=opts[Math.floor(Math.random()*opts.length)];
+ setDir(m,pick);
+}
+
+function advance(e,dt,choose,arrive){
+ var rem=e.speed*dt,guard=0;
+ while(rem>1e-9&&guard++<8){
+  if(!e.dx&&!e.dy){choose(e);if(!e.dx&&!e.dy)break;}
+  var need=1-e.p;
+  if(rem<need){e.p+=rem;rem=0;}
+  else{rem-=need;e.tx+=e.dx;e.ty+=e.dy;e.p=0;if(arrive)arrive(e);choose(e);}
+ }
+}
+function eat(e){
+ var t=maze[e.ty][e.tx];
+ if(t===0){maze[e.ty][e.tx]=3;score+=10;dotsLeft--;updateHud();}
+ else if(t===2){maze[e.ty][e.tx]=3;score+=50;dotsLeft--;power=POWER_TIME;mice.forEach(function(m){if(!m.respawn)reverse(m);});updateHud();}
+}
+function pos(e){return[e.tx+e.dx*e.p,e.ty+e.dy*e.p];}
+
+function update(dt){
+ if(state!=='play')return;
+ if(ready>0){ready-=dt;return;}
+ if(power>0){power-=dt;if(power<0)power=0;}
+ advance(girl,dt,function(){girlChoose();},eat);
+ if(girl.dx)girl.face=girl.dx;
+ mice.forEach(function(m){
+  if(m.respawn>0){m.respawn-=dt;return;}
+  m.speed=power>0?SCARED_SPEED:MOUSE_SPEED;
+  advance(m,dt,mouseChoose);
+ });
+ var gp=pos(girl);
+ for(var i=0;i<mice.length;i++){
+  var m=mice[i];if(m.respawn>0)continue;
+  var mp=pos(m);
+  if(dist2(gp[0],gp[1],mp[0],mp[1])<0.45){
+   if(power>0){score+=100;updateHud();m.tx=m.home[0];m.ty=m.home[1];m.dx=m.dy=0;m.p=0;m.respawn=RESPAWN_TIME;}
+   else{lives--;updateHud();if(lives<=0){end(false);}else{resetPositions();}return;}
+  }
+ }
+ if(dotsLeft<=0)end(true);
+}
+var lastScore=-1,lastLives=-1,scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives');
+function updateHud(force){
+ if(force||score!==lastScore){scoreEl.textContent=score;lastScore=score;}
+ if(force||lives!==lastLives){livesEl.textContent=lives;lastLives=lives;}
+}
 function end(win){
-gameOver=true;
-const msg=document.getElementById('msg');
-msg.style.display='block';
-msg.innerHTML=win?'<h2>Brand Identity completata! ✨</h2><p>Punteggio: '+score+'</p><button onclick="location.reload()">Rigioca</button>':'<h2>I topolini ti hanno preso!</h2><p>Punteggio: '+score+'</p><button onclick="location.reload()">Rigioca</button>';
+ state='over';
+ msg.style.display='flex';
+ msg.innerHTML=(win?'<h2>Brand Identity completata! ✨</h2>':'<h2>I topolini ti hanno preso!</h2>')+'<p>Punteggio: '+score+'</p><button id="again" type="button">Rigioca</button>';
+ var b=document.getElementById('again');
+ b.addEventListener('click',function(e){e.stopPropagation();startGame();});
 }
-function move(d){girl.next=d;}
-function loop(){update();draw();if(!gameOver)requestAnimationFrame(loop);}
-document.addEventListener('keydown',e=>{
-if(e.key==='ArrowLeft')move('left');if(e.key==='ArrowRight')move('right');
-if(e.key==='ArrowUp')move('up');if(e.key==='ArrowDown')move('down');
+
+/* ---------- drawing ---------- */
+function draw(now){
+ var W=canvas.width,H=canvas.height;
+ ctx.setTransform(1,0,0,1,0,0);
+ ctx.fillStyle='#2a1520';ctx.fillRect(0,0,W,H);
+ if(wallsCv)ctx.drawImage(wallsCv,0,0);
+ ctx.setTransform(dpr*ts,0,0,dpr*ts,0,0);
+ if(!maze)return;
+ for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+  var t=maze[y][x];
+  if(t===0){ctx.fillStyle='#fff0f3';ctx.beginPath();ctx.arc(x+.5,y+.5,0.125,0,7);ctx.fill();}
+  else if(t===2){ctx.fillStyle='#ffcc71';ctx.fillRect(x+1/6,y+1/6,2/3,2/3);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.font='bold '+Math.round(0.36*ts*dpr)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('BI',(x+.5)*ts*dpr,(y+.52)*ts*dpr);ctx.restore();}
+ }
+ mice.forEach(function(m){
+  var p=pos(m),s=sprites.mouse,sz=MOUSE_SIZE;
+  if(power>0){s=(power<2&&Math.floor(now/180)%2===0)?sprites.flash:sprites.scared;}
+  ctx.globalAlpha=m.respawn>0?0.35:(power>0?0.88:1);
+  if(s)ctx.drawImage(s,p[0]+.5-sz/2,p[1]+.5-sz/2,sz,sz);
+  ctx.globalAlpha=1;
+ });
+ var gp=pos(girl),gs=GIRL_SIZE;
+ if(sprites.girl){
+  ctx.save();ctx.translate(gp[0]+.5,gp[1]+.5);ctx.scale(girl.face>0?-1:1,1);
+  ctx.drawImage(sprites.girl,-gs/2,-gs/2,gs,gs);ctx.restore();
+ }
+}
+
+/* ---------- loop ---------- */
+var last=0;
+function frame(now){
+ requestAnimationFrame(frame);
+ var dt=last?(now-last)/1000:0;last=now;
+ if(dt>0.05)dt=0.05;
+ update(dt);draw(now);
+}
+
+/* ---------- input ---------- */
+var keyMap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down',A:'left',D:'right',W:'up',S:'down'};
+document.addEventListener('keydown',function(e){
+ var d=keyMap[e.key];
+ if(d){e.preventDefault();if(state==='over')return;if(state==='start')startGame();steer(d);}
+ else if((e.key==='Enter'||e.key===' ')&&state==='start'){e.preventDefault();startGame();}
+ else if((e.key==='Enter'||e.key===' ')&&state==='over'){e.preventDefault();startGame();}
 });
-canvas.addEventListener('touchstart',e=>{
-const t=e.touches[0],r=canvas.getBoundingClientRect();
-const x=t.clientX-r.left,y=t.clientY-r.top;
-const gx=girl.x*TILE+TILE/2,gy=girl.y*TILE+TILE/2;
-if(Math.abs(x-gx)>Math.abs(y-gy))move(x>gx?'right':'left');
-else move(y>gy?'down':'up');
-e.preventDefault();
-},{passive:false});
-loop();
+msg.addEventListener('click',function(){if(state==='start')startGame();});
+msg.addEventListener('touchend',function(e){if(state==='start'){e.preventDefault();startGame();}},{passive:false});
+
+var tx0=0,ty0=0,tracking=false;
+function onBtn(e){return e.target.closest&&e.target.closest('button');}
+function tStart(e){if(!onBtn(e)&&e.cancelable)e.preventDefault();var t=e.touches[0];tx0=t.clientX;ty0=t.clientY;tracking=true;}
+function tMove(e){
+ if(e.cancelable)e.preventDefault();
+ if(!tracking||!e.touches.length)return;
+ var t=e.touches[0],dx=t.clientX-tx0,dy=t.clientY-ty0,ax=Math.abs(dx),ay=Math.abs(dy);
+ if(Math.max(ax,ay)<14)return;
+ steer(ax>ay?(dx>0?'right':'left'):(dy>0?'down':'up'));
+ tx0=t.clientX;ty0=t.clientY;
+}
+function tEnd(e){if(!onBtn(e)&&e.cancelable)e.preventDefault();tracking=false;}
+['touchstart','touchmove','touchend','touchcancel'].forEach(function(n){
+ var f=n==='touchstart'?tStart:n==='touchmove'?tMove:tEnd;
+ board.addEventListener(n,f,{passive:false});
+});
+var pad=document.getElementById('dpad');
+pad.addEventListener('pointerdown',function(e){var b=e.target.closest('button');if(!b)return;e.preventDefault();b.classList.add('on');if(state==='start')startGame();steer(b.dataset.d);});
+['pointerup','pointercancel','pointerleave'].forEach(function(n){pad.addEventListener(n,function(e){var b=e.target.closest&&e.target.closest('button');if(b)b.classList.remove('on');});});
+pad.addEventListener('contextmenu',function(e){e.preventDefault();});
+['touchstart','touchmove'].forEach(function(n){pad.addEventListener(n,function(e){if(e.cancelable)e.preventDefault();},{passive:false});});
+['gesturestart','gesturechange','dblclick'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();});});
+document.addEventListener('touchmove',function(e){if(e.target.closest&&e.target.closest('#app')&&!e.target.closest('a')&&e.cancelable)e.preventDefault();},{passive:false});
+if('ontouchstart' in window||navigator.maxTouchPoints>0||(window.matchMedia&&matchMedia('(pointer:coarse)').matches))document.documentElement.classList.add('touch');
+
+/* read-only state for automated checks */
+window.__pacgirl={get:function(){return{state:state,score:score,lives:lives,power:power,ready:ready,dotsLeft:dotsLeft,ts:ts,dpr:dpr,girl:girl&&{x:girl.tx+girl.dx*girl.p,y:girl.ty+girl.dy*girl.p,tx:girl.tx,ty:girl.ty,dx:girl.dx,dy:girl.dy,p:girl.p},mice:mice&&mice.map(function(m){return{x:m.tx+m.dx*m.p,y:m.ty+m.dy*m.p,respawn:m.respawn};}),sprites:{girl:!!(girlImg.naturalWidth),mouse:!!(mouseImg.naturalWidth)}};},maze:function(){return maze;}};
+
+maze=MAZE0.map(function(r){return r.slice();});score=0;lives=3;dotsLeft=countDots();placeEntities();girl.dx=girl.dy=0;mice.forEach(function(m){m.dx=m.dy=0;});
+resize();
+requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
